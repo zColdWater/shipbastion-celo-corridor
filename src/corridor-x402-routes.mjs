@@ -170,7 +170,7 @@ export function buildErc8004AgentManifest(origin = SHIPBASTION_ORIGIN, agentId =
     name: "ShipBastion Celo Corridor Agent",
     description:
       "Pay-per-request Celo x402 API priced in local stablecoins (wBRL, wARS, cNGN via Permit2 gasless sponsoring) and USD₮/USDC, with autonomous Textile FX LimitOrderReactor treasury settlement and on-chain security/FX intelligence.",
-    image: "https://shipbastion.com/og-image.png",
+    image: "https://shipbastion.com/favicon.svg",
     external_url: "https://shipbastion.com",
     services: [
       {
