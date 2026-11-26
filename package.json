@@ -1,0 +1,20 @@
+{
+  "name": "shipbastion-celo-corridor",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "ShipBastion Celo Local-Currency x402 API (wBRL/wARS/cNGN Permit2 gasless) + Textile FX LimitOrderReactor Treasury Settlement + ERC-8021 Attribution + ERC-8004 Identity",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "test": "node --test test/corridor.test.mjs",
+    "balances": "node src/treasury-sweep-and-payout.mjs --mode check-balances",
+    "rates": "node src/treasury-sweep-and-payout.mjs --mode rates",
+    "server": "node src/standalone-server.mjs"
+  },
+  "dependencies": {
+    "@celo/attribution-tags": "^0.7.0",
+    "viem": "^2.45.0"
+  }
+}
