@@ -72,23 +72,23 @@ npm run server
 
 ### Treasury CLI Operations (Dry-Run by Default)
 
-Every write mode simulates safely unless `--broadcast` is explicitly passed alongside `CELO_PRIVATE_KEY`:
+Default ERC-8021 Attribution Tag: `celo_e99952ade61c` (override via `--tag` or `CELO_ATTRIBUTION_TAG`). Every write mode simulates safely unless `--broadcast` is explicitly passed alongside `CELO_PRIVATE_KEY`:
 
 ```bash
 # 1. Dry-run ERC-8004 IdentityRegistry registration simulation
-node src/treasury-sweep-and-payout.mjs --mode register-8004 --tag celo_<your_tag>
+node src/treasury-sweep-and-payout.mjs --mode register-8004 --tag celo_e99952ade61c
 
 # 2. Broadcast ERC-8004 registration with ERC-8021 attribution + verifyTx()
 CELO_PRIVATE_KEY=0x... node src/treasury-sweep-and-payout.mjs \
-  --mode register-8004 --tag celo_<your_tag> --broadcast
+  --mode register-8004 --tag celo_e99952ade61c --broadcast
 
 # 3. Preview or execute an ERC-8021-attributed Textile FX swap (USDT -> wBRL, min $1.00)
 CELO_PRIVATE_KEY=0x... node src/treasury-sweep-and-payout.mjs \
-  --mode sweep-fx --sell USDT --buy wBRL --amount 1.05 --tag celo_<your_tag> --broadcast
+  --mode sweep-fx --sell USDT --buy wBRL --amount 1.05 --tag celo_e99952ade61c --broadcast
 
 # 4. Execute an ERC-8021-attributed local-currency payout to an external address
 CELO_PRIVATE_KEY=0x... node src/treasury-sweep-and-payout.mjs \
-  --mode local-payout --token wBRL --to 0x<external_recipient> --amount 1.0 --tag celo_<your_tag> --broadcast
+  --mode local-payout --token wBRL --to 0x<external_recipient> --amount 1.0 --tag celo_e99952ade61c --broadcast
 
 # 5. Independently verify ERC-8021 attribution on any Celo Mainnet tx hash
 node src/treasury-sweep-and-payout.mjs --mode verify-tx --hash 0x<tx_hash>

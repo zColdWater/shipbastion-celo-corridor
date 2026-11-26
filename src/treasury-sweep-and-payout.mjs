@@ -43,6 +43,7 @@ import {
   CELO_CHAIN_ID,
   CELO_CONTRACTS,
   CELO_RPC_URL,
+  DEFAULT_ATTRIBUTION_TAG,
   SHIPBASTION_ORIGIN,
   SHIPBASTION_PAY_TO,
   fromAtomicUnits,
@@ -406,7 +407,7 @@ async function main() {
       sellAmountHuman: args.amount || "1.05",
     });
   } else if (mode === "tag-preview") {
-    const tag = String(args.tag || codeFromRepo(args.repo || "zColdWater/shipbastion-celo-corridor"));
+    const tag = String(args.tag || DEFAULT_ATTRIBUTION_TAG);
     const suffix = toDataSuffix(tag);
     result = {
       ok: true,
@@ -418,7 +419,7 @@ async function main() {
     };
   } else if (mode === "register-8004") {
     result = await runRegisterErc8004({
-      attributionTag: String(args.tag || process.env.CELO_ATTRIBUTION_TAG || ""),
+      attributionTag: String(args.tag || DEFAULT_ATTRIBUTION_TAG),
       agentUri: args["agent-uri"] || `${SHIPBASTION_ORIGIN}/v1/celo/corridor/agent.json`,
       broadcast,
       address: args.address || SHIPBASTION_PAY_TO,
@@ -428,7 +429,7 @@ async function main() {
       sellSymbol: args.sell || "USDT",
       buySymbol: args.buy || "wBRL",
       amountHuman: args.amount || "1.05",
-      attributionTag: String(args.tag || process.env.CELO_ATTRIBUTION_TAG || ""),
+      attributionTag: String(args.tag || DEFAULT_ATTRIBUTION_TAG),
       broadcast,
     });
   } else if (mode === "local-payout") {
@@ -436,7 +437,7 @@ async function main() {
       tokenSymbol: args.token || "wBRL",
       to: String(args.to || ""),
       amountHuman: String(args.amount || "1"),
-      attributionTag: String(args.tag || process.env.CELO_ATTRIBUTION_TAG || ""),
+      attributionTag: String(args.tag || DEFAULT_ATTRIBUTION_TAG),
       broadcast,
     });
   } else if (mode === "verify-tx") {

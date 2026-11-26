@@ -16,6 +16,7 @@ export const CELO_RPC_URL = process.env.CELO_RPC_URL || "https://forno.celo.org"
 
 export const SHIPBASTION_PAY_TO = "0x4Ac77B91D00E4E7707868FfAbeF8a544637FE6b0";
 export const SHIPBASTION_ORIGIN = "https://api.shipbastion.com";
+export const DEFAULT_ATTRIBUTION_TAG = process.env.CELO_ATTRIBUTION_TAG || "celo_e99952ade61c";
 
 export const OFFICIAL_CELO_FACILITATOR = "https://api.x402.celo.org";
 export const TEXTILE_FX_API_BASE = "https://api.textilecredit.com";
