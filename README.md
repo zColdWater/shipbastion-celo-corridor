@@ -35,8 +35,34 @@ flowchart LR
   - Standing ERC-20 allowance check, quote `expiresAt` guard, canonical `transactions.swap` multi-maker batch execution against `LimitOrderReactor` (`0xa9AA0a64769cBed4d3B1Ceb4Df01CdE915C235b3`), and `POST /v2/rfq/{rfqId}/submit`.
 - **ERC-8021 Transaction Attribution (`@celo/attribution-tags` v0.7.0)**:
   - Wraps the `viem` wallet client with `walletClient.extend(withAttribution(tag))`, cleanly merging Schema 0 tags when swap calldata already carries a suffix, and verifies every broadcast transaction on-chain via `verifyTx()`.
-- **Zero-Dependency Server Modules**:
-  - `src/celo-tokens.mjs`, `src/textile-fx-client.mjs`, `src/corridor-x402-routes.mjs`, and `src/standalone-server.mjs` use **zero npm dependencies** (Node 20+ built-ins only), making them a direct drop-in for `https://api.shipbastion.com`.
+- **Zero-Dependency Reusable Middleware & Compliance Tooling (v1.1)**:
+  - All 7 server/SDK/CLI modules (`celo-tokens`, `textile-fx-client`, `corridor-x402-routes`, `standalone-server`, `self-agent-verifier`, `corridor-middleware`, `corridor-audit-cli`) have **zero external npm dependencies** (pure Node 20+ built-ins).
+  - `createCeloCorridorMiddleware()` plugs straight into Express, Web Fetch / Hono, or raw Node HTTP in 5 lines — auto-enforcing `cNGN` EIP-2612 isolation and optional on-chain **Self Protocol Agent ID (`SAID`, `0xaC3DF9ABf80d0F5c020C06B04Cced27763355944`)** verification.
+  - `npm run audit-url` audits any live Celo x402 URL against 9 mainnet invariants (`HTTP 402`, Base64 v2 schema, zero 18-dec fee traps, canonical EIP-712 domains, Permit2/EIP-2612 rules, `@celo/buy` payability).
+  - Listed for `@celo/buy` discovery via [`celo-org/buy-skill#95`](https://github.com/celo-org/buy-skill/pull/95) (`shipbastion/corridor-fx`).
+
+---
+
+## 5-Line Reusable Middleware Example
+
+```js
+import { createCeloCorridorMiddleware } from "shipbastion-celo-corridor";
+
+const corridor = createCeloCorridorMiddleware({
+  payTo: "0x4Ac77B91D00E4E7707868FfAbeF8a544637FE6b0",
+  origin: "https://api.example.com",
+  routes: {
+    "/v1/fx-signal": {
+      priceUsd: 0.01,
+      acceptedSymbols: ["wBRL", "wARS", "USDT", "USDC", "USAT"],
+      handler: async (query, { selfAgentStatus }) => ({ ok: true, query, humanBacked: selfAgentStatus?.isHumanBackedAgent }),
+    },
+  },
+});
+
+// Express: app.use(corridor.express())
+// Fetch / Hono / Bun: await corridor.fetch(request)
+```
 
 ---
 
@@ -57,8 +83,11 @@ flowchart LR
 ```bash
 npm install
 
-# Run full automated live + unit verification suite (11 tests)
+# Run full automated live + unit verification suite (14 tests against live Celo Mainnet & Textile FX)
 npm test
+
+# Audit all 3 live production ShipBastion Celo corridor routes against 9 Celo x402 invariants
+npm run audit-url
 
 # Inspect live Celo Mainnet treasury balances, LimitOrderReactor.permit2(), and ERC-8004 status
 npm run balances

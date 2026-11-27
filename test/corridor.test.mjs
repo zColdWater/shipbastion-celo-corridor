@@ -39,6 +39,9 @@ import {
   previewCorridorSwap,
 } from "../src/textile-fx-client.mjs";
 import { checkCeloBalances, runRegisterErc8004 } from "../src/treasury-sweep-and-payout.mjs";
+import { checkSelfAgentId, extractAgentAddressFromPayment, inspectSelfAgentRegistry } from "../src/self-agent-verifier.mjs";
+import { createCeloCorridorMiddleware } from "../src/corridor-middleware.mjs";
+import { auditCeloX402Url } from "../src/corridor-audit-cli.mjs";
 
 describe("1. Celo Mainnet Asset Registry & BigInt Math", () => {
   it("rejects forbidden 18-decimal USDT/USAT fee-currency adapter traps", () => {
@@ -309,6 +312,90 @@ describe("4. x402 v2 Local-Currency Payment Validation & Live Standalone HTTP Se
       assert.equal(miss, null);
     } finally {
       await new Promise((resolve) => server.close(resolve));
+    }
+  });
+});
+
+describe("5. Reusable Middleware SDK, Live Self Agent ID Verifier & Production Compliance Auditor", () => {
+  it("verifies canonical SelfAgentRegistry (SAID) live on Celo Mainnet and extracts payer addresses", async () => {
+    const reg = await inspectSelfAgentRegistry();
+    assert.equal(reg.ok, true);
+    assert.equal(reg.name, "Self Agent ID");
+    assert.equal(reg.symbol, "SAID");
+    assert.ok(reg.blockNumber > 30_000_000);
+
+    const status = await checkSelfAgentId(SHIPBASTION_PAY_TO);
+    assert.equal(status.ok, true);
+    assert.equal(typeof status.isHumanBackedAgent, "boolean");
+
+    assert.equal(
+      extractAgentAddressFromPayment({ payload: { permit2Authorization: { from: SHIPBASTION_PAY_TO } } }),
+      SHIPBASTION_PAY_TO
+    );
+    assert.equal(
+      extractAgentAddressFromPayment({ payload: { authorization: { from: SHIPBASTION_PAY_TO } } }),
+      SHIPBASTION_PAY_TO
+    );
+  });
+
+  it("enforces cNGN EIP-2612 isolation and serves Fetch + Express adapters via createCeloCorridorMiddleware", async () => {
+    assert.throws(
+      () =>
+        createCeloCorridorMiddleware({
+          payTo: SHIPBASTION_PAY_TO,
+          routes: {
+            "/v1/bad-mix": { acceptedSymbols: ["wBRL", "cNGN"], handler: async () => ({}) },
+          },
+        }),
+      /isolate cNGN/
+    );
+
+    const mw = createCeloCorridorMiddleware({
+      payTo: SHIPBASTION_PAY_TO,
+      origin: "https://example.org",
+      routes: {
+        "/v1/fx-ping": {
+          priceUsd: 0.01,
+          acceptedSymbols: ["wBRL", "USDT"],
+          validate: async (q) => {
+            if (q.fail === "1") throw new Error("bad query");
+            return q;
+          },
+          handler: async () => ({ pong: true }),
+        },
+      },
+    });
+
+    const res402 = await mw.fetch(new Request("https://example.org/v1/fx-ping"));
+    assert.equal(res402.status, 402);
+    const decoded = JSON.parse(Buffer.from(res402.headers.get("payment-required"), "base64").toString("utf8"));
+    assert.ok(decoded.extensions?.eip2612GasSponsoring);
+    assert.equal(decoded.accepts.length, 2);
+
+    const res400 = await mw.fetch(new Request("https://example.org/v1/fx-ping?fail=1"));
+    assert.equal(res400.status, 400);
+
+    const miss = await mw.fetch(new Request("https://example.org/v1/unmatched"));
+    assert.equal(miss, null);
+
+    // Express middleware next() passthrough
+    let nextCalled = false;
+    await mw.express()({ headers: { host: "example.org" }, url: "/other", method: "GET" }, {}, () => {
+      nextCalled = true;
+    });
+    assert.equal(nextCalled, true);
+  });
+
+  it("audits all 3 live production ShipBastion Celo corridor routes via corridor-audit-cli (9/9 invariants each)", async () => {
+    const urls = [
+      "https://api.shipbastion.com/v1/celo/corridor/quote",
+      "https://api.shipbastion.com/v1/celo/corridor/security-audit-local",
+      "https://api.shipbastion.com/v1/celo/corridor/cngn-quote",
+    ];
+    const reports = await Promise.all(urls.map((u) => auditCeloX402Url(u)));
+    for (const r of reports) {
+      assert.equal(r.ok, true, `Compliance audit failed for ${r.url}: ${JSON.stringify(r.checks)}`);
+      assert.equal(r.passed, r.total);
     }
   });
 });

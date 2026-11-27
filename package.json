@@ -1,9 +1,20 @@
 {
   "name": "shipbastion-celo-corridor",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
-  "description": "ShipBastion Celo Local-Currency x402 API (wBRL/wARS/cNGN Permit2 gasless) + Textile FX LimitOrderReactor Treasury Settlement + ERC-8021 Attribution + ERC-8004 Identity",
+  "description": "Zero-dependency Celo Local-Currency x402 v2 Middleware (wBRL/wARS/cNGN Permit2 gasless), Textile FX LimitOrderReactor Treasury Settlement, ERC-8021 Attribution, ERC-8004 Identity & Self Agent ID Verifier",
   "license": "MIT",
+  "exports": {
+    ".": "./src/corridor-middleware.mjs",
+    "./tokens": "./src/celo-tokens.mjs",
+    "./textile": "./src/textile-fx-client.mjs",
+    "./routes": "./src/corridor-x402-routes.mjs",
+    "./self-agent-id": "./src/self-agent-verifier.mjs",
+    "./audit": "./src/corridor-audit-cli.mjs"
+  },
+  "bin": {
+    "celo-corridor-audit": "./src/corridor-audit-cli.mjs"
+  },
   "engines": {
     "node": ">=20.0.0"
   },
@@ -11,6 +22,7 @@
     "test": "node --test test/corridor.test.mjs",
     "balances": "node src/treasury-sweep-and-payout.mjs --mode check-balances",
     "rates": "node src/treasury-sweep-and-payout.mjs --mode rates",
+    "audit-url": "node src/corridor-audit-cli.mjs",
     "server": "node src/standalone-server.mjs"
   },
   "dependencies": {
